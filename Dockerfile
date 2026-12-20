@@ -9,9 +9,8 @@ RUN npm ci --omit=dev
 
 COPY --chown=node:node . .
 
-ENV NODE_ENV=production \
-    PORT=7860
+ENV NODE_ENV=production
 
-EXPOSE 7860
+EXPOSE 3000
 
 CMD ["node", "server.js"]

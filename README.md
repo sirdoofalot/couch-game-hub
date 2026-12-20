@@ -1,13 +1,3 @@
----
-title: Couch Game Night Hub
-emoji: 🎮
-colorFrom: indigo
-colorTo: pink
-sdk: docker
-app_port: 7860
-pinned: false
----
-
 # Couch Game Night Hub
 
 A unified TV + Phones multiplayer party game hub powered by Node.js, Express, and Socket.io.

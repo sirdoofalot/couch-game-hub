@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Quick Draw Pictionary — TV + Phones Party Game</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- ================= LANDING VIEW ================= -->
+  <main id="view-landing" class="view active">
+    <div class="landing-shell">
+      <div class="hub-back-row hidden" id="landing-hub-back">
+        <a href="/" class="btn btn-ghost btn-sm">&#8592; Back to Game Hub</a>
+      </div>
+
+      <header class="brand-header">
+        <div class="brand-badge">LIVE DRAWING PARTY GAME &bull; 2–10 PLAYERS</div>
+        <h1 class="brand-title">
+          <span class="title-quick">QUICK</span><span class="title-draw">DRAW</span>
+        </h1>
+        <p class="brand-subtitle">
+          One player picks a secret word and sketches it live on their phone while the drawing beams onto the TV.
+          Everyone else races to guess it first!
+        </p>
+
+        <div class="rules-pills">
+          <div class="rule-pill"><span class="pill-dot dot-pink"></span> Sketch on your phone &#8594; live on TV</div>
+          <div class="rule-pill"><span class="pill-dot dot-emerald"></span> Faster guess = more points (+100–200)</div>
+          <div class="rule-pill"><span class="pill-dot dot-amber"></span> Artists score +50 per correct guess</div>
+        </div>
+      </header>
+
+      <div id="active-rooms-wrap" class="active-rooms hidden">
+        <div class="active-rooms-label">Active Pictionary Rooms (tap to fill code):</div>
+        <div id="active-rooms-list" class="active-rooms-list"></div>
+      </div>
+
+      <div class="landing-grid">
+        <section class="card card-player">
+          <div class="card-kicker">ON YOUR PHONE</div>
+          <h2>Join as Player</h2>
+          <p class="muted small">Scan the TV's QR code or enter the 4-letter code below. Everyone takes turns drawing!</p>
+
+          <form id="join-form" class="stack-form">
+            <label class="field">
+              <span>Room Code</span>
+              <input
+                id="join-code"
+                class="code-input"
+                type="text"
+                maxlength="4"
+                placeholder="ABCD"
+                autocomplete="off"
+                autocapitalize="characters"
+                spellcheck="false"
+                required
+              />
+            </label>
+            <label class="field">
+              <span>Your Name</span>
+              <input
+                id="join-name"
+                type="text"
+                maxlength="18"
+                placeholder="e.g. Riley"
+                autocomplete="off"
+                required
+              />
+            </label>
+            <button type="submit" class="btn btn-pink btn-lg btn-block">Join Game</button>
+          </form>
+        </section>
+
+        <section class="card card-tv">
+          <div class="card-kicker">ON THE TV / SHARED SCREEN</div>
+          <h2>Launch TV Canvas</h2>
+          <p class="muted small">
+            Put this on the big screen — everyone watches the drawing appear live while guessing on their phones!
+          </p>
+
+          <button id="btn-tv-create" class="btn btn-gold btn-lg btn-block">
+            &#127912; Start New TV Room
+          </button>
+
+          <div class="divider"><span>or attach TV to an existing room</span></div>
+
+          <form id="tv-join-form" class="inline-form">
+            <input
+              id="tv-join-code"
+              class="code-input code-input-sm"
+              type="text"
+              maxlength="4"
+              placeholder="CODE"
+              autocomplete="off"
+              autocapitalize="characters"
+              spellcheck="false"
+              required
+            />
+            <button type="submit" class="btn btn-outline">Attach TV</button>
+          </form>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <!-- ================= TV DISPLAY VIEW ================= -->
+  <main id="view-tv" class="view">
+    <header class="tv-topbar">
+      <div class="tv-brand">
+        <a href="/" id="tv-hub-back" class="btn btn-ghost btn-sm hidden">&#8592; Hub</a>
+        <span class="tv-logo-quick">QUICK</span><span class="tv-logo-draw">DRAW</span>
+      </div>
+
+      <div class="tv-meta-pills">
+        <div class="meta-pill">
+          <span class="meta-label">ROOM</span>
+          <strong id="tv-room-code">----</strong>
+        </div>
+        <div class="meta-pill">
+          <span class="meta-label">TURN</span>
+          <strong id="tv-turn-num">0 / 0</strong>
+        </div>
+      </div>
+
+      <div class="tv-topbar-actions">
+        <button id="btn-tv-mute" class="btn btn-ghost btn-sm">&#128266; Sound On</button>
+        <button id="btn-tv-end" class="btn btn-ghost btn-sm hidden">End Game</button>
+        <button id="btn-tv-leave" class="btn btn-ghost btn-sm">Leave</button>
+      </div>
+    </header>
+
+    <!-- TV LOBBY -->
+    <section id="tv-lobby" class="tv-stage hidden">
+      <div class="tv-lobby-grid">
+        <div class="tv-join-panel card">
+          <div class="join-panel-kicker">JOIN ON YOUR PHONE</div>
+          <div id="tv-big-code" class="big-room-code">----</div>
+          <div class="qr-frame">
+            <img id="tv-qr-img" alt="Scan to join Quick Draw" />
+          </div>
+          <div id="tv-join-url" class="join-url">Loading join link...</div>
+          <p class="muted small center">Scan QR code or open the link on your phone</p>
+        </div>
+
+        <div class="tv-roster-panel card">
+          <div class="panel-header-row">
+            <div>
+              <h2>Players Joined</h2>
+              <p class="muted small" id="tv-player-count-hint">Need 2–10 players to play</p>
+            </div>
+            <div class="count-badge"><span id="tv-player-count">0</span> / 10</div>
+          </div>
+
+          <div id="tv-lobby-players" class="lobby-players-grid"></div>
+
+          <div class="settings-box">
+            <div class="setting-row">
+              <span class="setting-label">Word Pack</span>
+              <div id="tv-deck-options" class="chip-group"></div>
+            </div>
+            <div class="setting-row">
+              <span class="setting-label">Draw Time</span>
+              <div id="tv-time-options" class="chip-group">
+                <button class="chip-btn" data-time="45">45s</button>
+                <button class="chip-btn" data-time="60">60s</button>
+                <button class="chip-btn active" data-time="75">75s</button>
+                <button class="chip-btn" data-time="90">90s</button>
+              </div>
+            </div>
+            <div class="setting-row">
+              <span class="setting-label">Turns Each</span>
+              <div id="tv-rounds-options" class="chip-group">
+                <button class="chip-btn" data-rounds="1">1 Turn</button>
+                <button class="chip-btn active" data-rounds="2">2 Turns</button>
+                <button class="chip-btn" data-rounds="3">3 Turns</button>
+              </div>
+            </div>
+          </div>
+
+          <button id="btn-tv-start" class="btn btn-gold btn-xl btn-block" disabled>
+            Start Drawing Game (Need 2+ Players)
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TV CHOOSING WORD -->
+    <section id="tv-choosing" class="tv-stage hidden">
+      <div class="choosing-banner card">
+        <div class="choosing-emoji">&#127912;</div>
+        <div class="choosing-kicker">GET READY TO GUESS!</div>
+        <h2 id="tv-choosing-title" class="choosing-title">Player is picking a word...</h2>
+        <div id="tv-choosing-timer" class="choosing-timer">15s</div>
+        <p class="muted">Watch the canvas — first to guess gets the biggest bonus!</p>
+      </div>
+    </section>
+
+    <!-- TV DRAWING & TURN END -->
+    <section id="tv-canvas-stage" class="tv-stage hidden">
+      <div class="tv-play-layout">
+        <div class="tv-canvas-col">
+          <div class="tv-canvas-header">
+            <div class="drawer-badge">
+              <span id="tv-drawer-dot" class="avatar-dot"></span>
+              <span>Drawing: <strong id="tv-drawer-name">Player</strong></span>
+            </div>
+
+            <div id="tv-word-hint" class="word-hint-box">_ _ _ _ _</div>
+
+            <div class="canvas-header-right">
+              <div id="tv-draw-timer" class="draw-timer-pill">75s</div>
+              <button id="btn-tv-skip" class="btn btn-outline btn-sm">Skip</button>
+            </div>
+          </div>
+
+          <div class="tv-canvas-frame">
+            <canvas id="tv-canvas" width="960" height="720"></canvas>
+            <div id="tv-turn-overlay" class="turn-overlay hidden">
+              <div class="turn-overlay-kicker" id="tv-overlay-reason">TIME'S UP!</div>
+              <div class="turn-overlay-word" id="tv-overlay-word">SNOWMAN</div>
+              <div class="turn-overlay-sub" id="tv-overlay-sub">Next drawer up soon...</div>
+              <button id="btn-tv-next-turn" class="btn btn-gold btn-lg">Next Drawer &#8594;</button>
+            </div>
+          </div>
+        </div>
+
+        <aside class="tv-side-col">
+          <div class="card tv-feed-card">
+            <div class="side-title">Live Guesses</div>
+            <div id="tv-guess-feed" class="guess-feed"></div>
+          </div>
+
+          <div class="card tv-scores-card">
+            <div class="side-title">Scoreboard</div>
+            <div id="tv-live-scores" class="live-scores-list"></div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- TV PODIUM / FINISHED -->
+    <section id="tv-finished" class="tv-stage hidden">
+      <div class="podium-shell">
+        <div class="podium-kicker">&#127942; FINAL RESULTS &#127942;</div>
+        <h2 id="tv-winner-headline" class="winner-headline">Winner!</h2>
+        <div id="tv-podium-stage" class="podium-stage"></div>
+        <div id="tv-awards-row" class="awards-row"></div>
+        <div id="tv-full-standings" class="final-standings-list"></div>
+        <div class="podium-actions">
+          <button id="btn-tv-play-again" class="btn btn-gold btn-xl">Play Again</button>
+          <button id="btn-tv-back-lobby" class="btn btn-outline btn-xl">Lobby / Settings</button>
+          <a href="/" id="btn-tv-hub-finish" class="btn btn-ghost btn-xl hidden">&#8592; Back to Game Hub</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ================= PLAYER PHONE VIEW ================= -->
+  <main id="view-player" class="view">
+    <header class="player-topbar">
+      <div class="player-id-group">
+        <span id="player-color-dot" class="avatar-dot"></span>
+        <span id="player-name-label" class="player-name-text">Player</span>
+        <span id="player-vip-badge" class="vip-pill hidden">&#9733; VIP</span>
+      </div>
+      <div class="player-right-group">
+        <span id="player-score-pill" class="score-pill">0 pts</span>
+        <button id="btn-player-leave" class="btn btn-ghost btn-xs">Leave</button>
+      </div>
+    </header>
+
+    <!-- PLAYER LOBBY -->
+    <section id="player-lobby" class="player-stage hidden">
+      <div class="card player-card-center">
+        <div class="status-emoji">&#127912;</div>
+        <h2>You're Ready to Draw!</h2>
+        <p class="muted">Room <strong id="player-lobby-code">----</strong> &bull; <span id="player-lobby-count">1</span> players</p>
+
+        <div id="player-vip-lobby-controls" class="vip-box hidden">
+          <div class="vip-box-title">&#9733; VIP Controls</div>
+          <div class="vip-settings-compact">
+            <label class="field-inline">
+              <span>Pack</span>
+              <select id="player-deck-select"></select>
+            </label>
+            <label class="field-inline">
+              <span>Time</span>
+              <select id="player-time-select">
+                <option value="45">45s</option>
+                <option value="60">60s</option>
+                <option value="75">75s</option>
+                <option value="90">90s</option>
+              </select>
+            </label>
+            <label class="field-inline">
+              <span>Turns</span>
+              <select id="player-rounds-select">
+                <option value="1">1 Turn Each</option>
+                <option value="2">2 Turns Each</option>
+                <option value="3">3 Turns Each</option>
+              </select>
+            </label>
+          </div>
+          <button id="btn-player-start" class="btn btn-gold btn-lg btn-block" disabled>
+            Start Game (Need 2+ Players)
+          </button>
+        </div>
+
+        <p id="player-waiting-note" class="muted small">
+          Waiting for the TV or VIP to start the game...
+        </p>
+      </div>
+    </section>
+
+    <!-- PLAYER CHOOSING WORD (DRAWER ONLY) -->
+    <section id="player-choose-word" class="player-stage hidden">
+      <div class="card player-card-center">
+        <div class="status-emoji">&#9999;&#65039;</div>
+        <h2>Your Turn to Draw!</h2>
+        <p class="muted small">Pick one word to sketch (<span id="player-choose-timer">15s</span>):</p>
+        <div id="player-word-choices" class="word-choices-list"></div>
+      </div>
+    </section>
+
+    <!-- PLAYER WAITING WHILE SOMEONE ELSE CHOOSES -->
+    <section id="player-wait-choose" class="player-stage hidden">
+      <div class="card player-card-center">
+        <div class="status-emoji">&#128064;</div>
+        <h2 id="player-wait-drawer-name">Someone is picking a word...</h2>
+        <p class="muted small">Get your fingers ready to guess fast!</p>
+      </div>
+    </section>
+
+    <!-- PLAYER DRAWING MODE (TOUCH CANVAS) -->
+    <section id="player-draw-mode" class="player-stage hidden">
+      <div class="draw-secret-bar">
+        <div>
+          <span class="secret-label">DRAW THIS:</span>
+          <strong id="player-secret-word" class="secret-word">SNOWMAN</strong>
+        </div>
+        <span id="player-draw-timer" class="timer-pill">75s</span>
+      </div>
+
+      <div class="phone-canvas-wrap">
+        <canvas id="draw-canvas" width="800" height="600"></canvas>
+      </div>
+
+      <div class="draw-toolbar">
+        <div id="color-swatches" class="color-swatches"></div>
+        <div class="tool-actions-row">
+          <div class="brush-sizes">
+            <button type="button" class="size-btn" data-size="4" title="Thin"><span class="dot-s"></span></button>
+            <button type="button" class="size-btn active" data-size="9" title="Medium"><span class="dot-m"></span></button>
+            <button type="button" class="size-btn" data-size="18" title="Thick"><span class="dot-l"></span></button>
+          </div>
+          <div class="canvas-util-btns">
+            <button type="button" id="btn-eraser" class="btn btn-outline btn-xs">Eraser</button>
+            <button type="button" id="btn-undo" class="btn btn-outline btn-xs">Undo</button>
+            <button type="button" id="btn-clear" class="btn btn-outline btn-xs">Clear</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="drawer-solved-status" class="muted small center" style="margin-top: 8px;"></div>
+    </section>
+
+    <!-- PLAYER GUESSING MODE -->
+    <section id="player-guess-mode" class="player-stage hidden">
+      <div class="guess-meta-bar">
+        <span><strong id="player-guesser-drawer">Alex</strong> is drawing</span>
+        <span id="player-guess-timer" class="timer-pill">75s</span>
+      </div>
+
+      <div id="player-hint-mask" class="phone-hint-mask">_ _ _ _ _</div>
+
+      <div class="mini-canvas-wrap">
+        <canvas id="guesser-canvas" width="640" height="480"></canvas>
+      </div>
+
+      <div id="player-guess-form-wrap">
+        <form id="guess-form" class="guess-form">
+          <input
+            id="guess-input"
+            type="text"
+            maxlength="40"
+            placeholder="Type your guess..."
+            autocomplete="off"
+            autocorrect="off"
+            spellcheck="false"
+            required
+          />
+          <button type="submit" class="btn btn-pink">Guess</button>
+        </form>
+        <div id="guess-feedback" class="guess-feedback hidden"></div>
+      </div>
+
+      <div id="player-solved-card" class="solved-banner hidden">
+        <div class="solved-pts" id="player-solved-pts">+150 PTS!</div>
+        <div>You nailed it! Waiting for the rest of the room...</div>
+      </div>
+
+      <div id="player-guess-feed" class="phone-guess-feed"></div>
+    </section>
+
+    <!-- PLAYER TURN END -->
+    <section id="player-turn-end" class="player-stage hidden">
+      <div class="card player-card-center">
+        <div class="muted small" id="player-turn-end-reason">TURN COMPLETE</div>
+        <h2 id="player-turn-end-word" class="reveal-big-word">SNOWMAN</h2>
+        <div id="player-turn-end-standings" class="compact-standings"></div>
+        <button id="btn-player-next-turn" class="btn btn-gold btn-lg btn-block hidden" style="margin-top: 14px;">
+          Next Drawer &#8594;
+        </button>
+      </div>
+    </section>
+
+    <!-- PLAYER FINISHED -->
+    <section id="player-finished" class="player-stage hidden">
+      <div class="card player-card-center">
+        <div class="status-emoji">&#127942;</div>
+        <h2 id="player-winner-title">Game Over!</h2>
+        <p id="player-final-rank" class="muted"></p>
+        <div id="player-awards-list" class="player-awards-list"></div>
+        <div id="player-final-standings" class="compact-standings"></div>
+
+        <div id="player-vip-finished-controls" class="vip-finished-actions hidden">
+          <button id="btn-player-play-again" class="btn btn-gold btn-lg btn-block">Play Again</button>
+          <button id="btn-player-back-lobby" class="btn btn-outline btn-block">Back to Lobby</button>
+        </div>
+        <a href="/" id="btn-player-hub-finish" class="btn btn-ghost btn-block hidden" style="margin-top: 10px;">
+          &#8592; Back to Game Hub
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="./sound.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

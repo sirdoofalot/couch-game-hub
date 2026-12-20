@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Couch Game Night — Main Menu</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="hub-shell">
+    <header class="hub-header">
+      <div class="hub-header-left">
+        <div class="hub-eyebrow">TV + PHONES PARTY ARCADE &bull; PLAY ANYWHERE</div>
+        <h1 class="hub-title">GAME <span>NIGHT</span> HUB</h1>
+        <p class="hub-subtitle">
+          Pick a game for the TV and have everyone join right from their phone browser — no apps to install.
+        </p>
+      </div>
+
+      <div class="hub-qr-card">
+        <div class="qr-box">
+          <img id="hub-qr-img" alt="Scan to open Game Night Hub" />
+        </div>
+        <div class="qr-meta">
+          <div class="qr-label">OPEN ON PHONES</div>
+          <div id="hub-url-text" class="qr-url">Loading...</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- LIVE ACTIVE ROOMS BANNER -->
+    <section id="live-rooms-bar" class="live-rooms-bar hidden">
+      <div class="live-dot-row">
+        <span class="live-dot"></span>
+        <span>LIVE GAMES — TAP TO JOIN</span>
+      </div>
+      <div id="live-rooms-list" class="live-rooms-list"></div>
+    </section>
+
+    <!-- GAME CARDS GRID -->
+    <section id="games-grid" class="games-grid" aria-label="Available Games">
+      <!-- Populated dynamically from /api/hub/status -->
+    </section>
+
+    <footer class="hub-footer">
+      <span>Tip: Open any game on the TV to launch a room &amp; QR code, or tap a live room above from your phone.</span>
+    </footer>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+{
+  "name": "couch-game-hub",
+  "version": "1.0.0",
+  "description": "Living-room TV + Phones Party Game Hub hosting Jingle Jeopardy, Blank Slate, and Quick Draw Pictionary",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/hub.test.js games/jeopardy-trivia/test/game.test.js games/blank-slate/test/game.test.js games/pictionary/test/game.test.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "qrcode": "^1.5.4",
+    "socket.io": "^4.8.1"
+  },
+  "devDependencies": {
+    "socket.io-client": "^4.8.4"
+  }
+}

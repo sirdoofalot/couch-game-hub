@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Blank Slate Live — TV + Phones Party Game</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- ================= LANDING VIEW ================= -->
+  <main id="view-landing" class="view active">
+    <div class="landing-shell">
+      <div id="landing-hub-back" class="hidden" style="margin-bottom: 14px;">
+        <a href="/" class="btn btn-ghost btn-sm" style="text-decoration:none;">&#8592; Back to Game Hub</a>
+      </div>
+      <header class="brand-header">
+        <div class="brand-badge">TV + PHONES PARTY GAME &bull; 2–10 PLAYERS</div>
+        <h1 class="brand-title">
+          <span class="title-blank">BLANK</span><span class="title-slate">SLATE</span>
+        </h1>
+        <p class="brand-subtitle">
+          Great minds think alike! Secretly fill in the blank on your phone. Try to match
+          <strong>exactly one</strong> other player — not too obvious, not too obscure.
+        </p>
+
+        <div class="rules-pills">
+          <div class="rule-pill rule-meld">
+            <span class="rule-pts">+3</span>
+            <span>Match <strong>1</strong> player (Mind Meld!)</span>
+          </div>
+          <div class="rule-pill rule-crowd">
+            <span class="rule-pts">+1</span>
+            <span>Match <strong>2+</strong> players (Crowd)</span>
+          </div>
+          <div class="rule-pill rule-unique">
+            <span class="rule-pts">0</span>
+            <span>No match (Too unique)</span>
+          </div>
+        </div>
+      </header>
+
+      <div id="active-rooms-wrap" class="active-rooms hidden">
+        <div class="active-rooms-label">Active Games (tap to fill code):</div>
+        <div id="active-rooms-list" class="active-rooms-list"></div>
+      </div>
+
+      <div class="landing-grid">
+        <!-- Player Phone Join Card -->
+        <section class="card card-player">
+          <div class="card-kicker">ON YOUR PHONE</div>
+          <h2>Join as Player</h2>
+          <p class="muted small">Scan the TV's QR code or enter the 4-letter code below. First player is VIP!</p>
+
+          <form id="join-form" class="stack-form">
+            <label class="field">
+              <span>Room Code</span>
+              <input
+                id="join-code"
+                class="code-input"
+                type="text"
+                maxlength="4"
+                placeholder="ABCD"
+                autocomplete="off"
+                autocapitalize="characters"
+                spellcheck="false"
+                required
+              />
+            </label>
+            <label class="field">
+              <span>Your Name</span>
+              <input
+                id="join-name"
+                type="text"
+                maxlength="18"
+                placeholder="e.g. Jordan"
+                autocomplete="off"
+                required
+              />
+            </label>
+            <button type="submit" class="btn btn-cyan btn-lg btn-block">Join Game</button>
+          </form>
+        </section>
+
+        <!-- TV / Shared Screen Card -->
+        <section class="card card-tv">
+          <div class="card-kicker">ON THE TV / SHARED SCREEN</div>
+          <h2>Launch TV Board</h2>
+          <p class="muted small">
+            Put this on the TV, tablet, or laptop. No separate host needed — everyone plays from their phones!
+          </p>
+
+          <button id="btn-tv-create" class="btn btn-gold btn-lg btn-block">
+            &#9654; Start New TV Room
+          </button>
+
+          <div class="divider"><span>or connect TV to an existing room</span></div>
+
+          <form id="tv-join-form" class="inline-form">
+            <input
+              id="tv-join-code"
+              class="code-input code-input-sm"
+              type="text"
+              maxlength="4"
+              placeholder="CODE"
+              autocomplete="off"
+              autocapitalize="characters"
+              spellcheck="false"
+              required
+            />
+            <button type="submit" class="btn btn-outline">Attach TV</button>
+          </form>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <!-- ================= TV DISPLAY VIEW ================= -->
+  <main id="view-tv" class="view">
+    <header class="tv-topbar">
+      <div class="tv-brand">
+        <a href="/" id="tv-hub-back" class="btn btn-ghost btn-sm hidden" style="text-decoration:none;">&#8592; Hub</a>
+        <span class="tv-logo-blank">BLANK</span><span class="tv-logo-slate">SLATE</span>
+        <span id="tv-sudden-death-badge" class="sudden-death-badge hidden">SUDDEN DEATH</span>
+      </div>
+
+      <div class="tv-meta-pills">
+        <div class="meta-pill">
+          <span class="meta-label">ROOM</span>
+          <strong id="tv-room-code">----</strong>
+        </div>
+        <div class="meta-pill" id="tv-round-pill">
+          <span class="meta-label">ROUND</span>
+          <strong id="tv-round-num">0</strong>
+        </div>
+        <div class="meta-pill">
+          <span class="meta-label">GOAL</span>
+          <strong id="tv-target-score">25 PTS</strong>
+        </div>
+      </div>
+
+      <div class="tv-topbar-actions">
+        <button id="btn-tv-mute" class="btn btn-ghost btn-sm" title="Toggle Sound">&#128266; Sound On</button>
+        <button id="btn-tv-end" class="btn btn-ghost btn-sm hidden">End Game</button>
+        <button id="btn-tv-leave" class="btn btn-ghost btn-sm">Leave</button>
+      </div>
+    </header>
+
+    <!-- TV SUBVIEW: LOBBY -->
+    <section id="tv-lobby" class="tv-stage hidden">
+      <div class="tv-lobby-grid">
+        <div class="tv-join-panel card">
+          <div class="join-panel-kicker">JOIN ON YOUR PHONE</div>
+          <div id="tv-big-code" class="big-room-code">----</div>
+          <div class="qr-frame">
+            <img id="tv-qr-img" alt="Scan to join Blank Slate" />
+          </div>
+          <div id="tv-join-url" class="join-url">Loading join link...</div>
+          <p class="muted small center">Scan QR code or open the link on your phone</p>
+        </div>
+
+        <div class="tv-roster-panel card">
+          <div class="panel-header-row">
+            <div>
+              <h2>Players Joined</h2>
+              <p class="muted small" id="tv-player-count-hint">Waiting for players (2–10)...</p>
+            </div>
+            <div class="count-badge"><span id="tv-player-count">0</span> / 10</div>
+          </div>
+
+          <div id="tv-lobby-players" class="lobby-players-grid"></div>
+
+          <div class="settings-box">
+            <div class="setting-row">
+              <span class="setting-label">Word Pack</span>
+              <div id="tv-deck-options" class="chip-group"></div>
+            </div>
+            <div class="setting-row">
+              <span class="setting-label">Race To</span>
+              <div id="tv-target-options" class="chip-group">
+                <button class="chip-btn" data-target="15">15 pts (Quick)</button>
+                <button class="chip-btn active" data-target="25">25 pts (Classic)</button>
+                <button class="chip-btn" data-target="40">40 pts (Marathon)</button>
+              </div>
+            </div>
+            <div class="setting-row">
+              <span class="setting-label">Round Timer</span>
+              <div id="tv-timer-options" class="chip-group">
+                <button class="chip-btn" data-timer="30">30s</button>
+                <button class="chip-btn active" data-timer="45">45s</button>
+                <button class="chip-btn" data-timer="60">60s</button>
+                <button class="chip-btn" data-timer="0">No Timer</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="lobby-footer-actions">
+            <button id="btn-tv-start" class="btn btn-gold btn-xl btn-block" disabled>
+              Start Game (Need 2+ Players)
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TV SUBVIEW: WRITING -->
+    <section id="tv-writing" class="tv-stage hidden">
+      <div class="tv-writing-layout">
+        <div class="cue-showcase">
+          <div class="cue-eyebrow">FILL IN THE BLANK ON YOUR PHONE</div>
+          <div id="tv-cue-card" class="slate-cue-card">
+            <!-- Rendered dynamically -->
+          </div>
+          <div id="tv-timer-wrap" class="timer-bar-wrap hidden">
+            <div class="timer-track">
+              <div id="tv-timer-fill" class="timer-fill"></div>
+            </div>
+            <div id="tv-timer-text" class="timer-text">45s</div>
+          </div>
+        </div>
+
+        <div class="tv-slates-section">
+          <div class="slates-status-bar">
+            <span id="tv-submitted-status">0 of 0 slates locked in</span>
+            <div class="slates-actions">
+              <button id="btn-tv-swap" class="btn btn-outline btn-sm">&#8635; Swap Cue</button>
+              <button id="btn-tv-reveal" class="btn btn-cyan btn-sm">Reveal Now</button>
+            </div>
+          </div>
+          <div id="tv-writing-slates" class="writing-slates-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TV SUBVIEW: REVEAL -->
+    <section id="tv-reveal" class="tv-stage hidden">
+      <div class="tv-reveal-layout">
+        <div class="tv-reveal-main">
+          <div class="reveal-header-bar">
+            <div id="tv-reveal-cue" class="reveal-cue-pill"></div>
+            <div id="tv-merge-hint" class="merge-hint">
+              Tip: Click two answer cards to merge typos/plurals
+            </div>
+          </div>
+
+          <div id="tv-reveal-groups" class="reveal-groups-grid"></div>
+          <div id="tv-reveal-missed" class="missed-bar hidden"></div>
+        </div>
+
+        <aside class="tv-scoreboard-side card">
+          <div class="side-header">
+            <h3>Race to <span id="tv-side-target">25</span></h3>
+            <span class="muted small">Live Standings</span>
+          </div>
+          <div id="tv-reveal-leaderboard" class="race-leaderboard"></div>
+          <div class="side-footer">
+            <button id="btn-tv-next-round" class="btn btn-gold btn-xl btn-block">
+              Next Round &#8594;
+            </button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- TV SUBVIEW: PODIUM / FINISHED -->
+    <section id="tv-finished" class="tv-stage hidden">
+      <div class="podium-shell">
+        <div class="podium-kicker">&#127942; FINAL RESULTS &#127942;</div>
+        <h2 id="tv-winner-headline" class="winner-headline">Winner!</h2>
+
+        <div id="tv-podium-stage" class="podium-stage"></div>
+
+        <div id="tv-awards-row" class="awards-row"></div>
+
+        <div id="tv-full-standings" class="final-standings-list"></div>
+
+        <div class="podium-actions">
+          <button id="btn-tv-play-again" class="btn btn-gold btn-xl">Play Again</button>
+          <button id="btn-tv-back-lobby" class="btn btn-outline btn-xl">Change Settings / Lobby</button>
+          <a href="/" id="btn-tv-hub-finish" class="btn btn-ghost btn-xl hidden" style="text-decoration:none;">&#8592; Back to Game Hub</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ================= PLAYER PHONE VIEW ================= -->
+  <main id="view-player" class="view">
+    <header class="player-topbar">
+      <div class="player-id-group">
+        <span id="player-color-dot" class="avatar-dot"></span>
+        <span id="player-name-label" class="player-name-text">Player</span>
+        <span id="player-vip-badge" class="vip-pill hidden">&#9733; VIP</span>
+      </div>
+      <div class="player-right-group">
+        <span id="player-score-pill" class="score-pill">0 / 25</span>
+        <button id="btn-player-leave" class="btn btn-ghost btn-xs">Leave</button>
+      </div>
+    </header>
+
+    <!-- PLAYER SUBVIEW: LOBBY -->
+    <section id="player-lobby" class="player-stage hidden">
+      <div class="card player-card-center">
+        <div class="status-emoji">&#9997;&#65039;</div>
+        <h2>You're In!</h2>
+        <p class="muted">Room <strong id="player-lobby-code">----</strong> &bull; <span id="player-lobby-count">1</span> players ready</p>
+
+        <div id="player-vip-lobby-controls" class="vip-box hidden">
+          <div class="vip-box-title">&#9733; VIP Controls</div>
+          <div class="vip-settings-compact">
+            <label class="field-inline">
+              <span>Pack</span>
+              <select id="player-deck-select"></select>
+            </label>
+            <label class="field-inline">
+              <span>Goal</span>
+              <select id="player-target-select">
+                <option value="15">15 pts (Quick)</option>
+                <option value="25">25 pts (Classic)</option>
+                <option value="40">40 pts (Long)</option>
+              </select>
+            </label>
+            <label class="field-inline">
+              <span>Timer</span>
+              <select id="player-timer-select">
+                <option value="30">30s</option>
+                <option value="45">45s</option>
+                <option value="60">60s</option>
+                <option value="0">Off</option>
+              </select>
+            </label>
+          </div>
+          <button id="btn-player-start" class="btn btn-gold btn-lg btn-block" disabled>
+            Start Game (Need 2+ Players)
+          </button>
+        </div>
+
+        <p id="player-waiting-note" class="muted small">
+          Waiting for the TV or VIP player to start the game...
+        </p>
+
+        <div class="mini-rules-card">
+          <div><strong class="text-gold">+3 pts</strong> Match exactly <strong>1</strong> other player</div>
+          <div><strong class="text-cyan">+1 pt</strong> Match <strong>2+</strong> other players</div>
+          <div><strong class="muted">0 pts</strong> Nobody matches your word</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PLAYER SUBVIEW: WRITING -->
+    <section id="player-writing" class="player-stage hidden">
+      <div class="player-round-meta">
+        <span>Round <strong id="player-round-num">1</strong></span>
+        <span id="player-sudden-badge" class="sudden-death-pill hidden">SUDDEN DEATH</span>
+        <span id="player-timer-pill" class="timer-pill hidden">45s</span>
+      </div>
+
+      <!-- Slate Input Mode -->
+      <div id="player-slate-editor" class="dry-erase-slate">
+        <div class="slate-top-label">COMPLETE THE PHRASE (1 WORD)</div>
+        <div id="player-cue-display" class="player-cue-phrase"></div>
+
+        <form id="word-form" class="slate-form">
+          <input
+            id="word-input"
+            class="slate-input"
+            type="text"
+            maxlength="24"
+            placeholder="Write 1 word..."
+            autocomplete="off"
+            autocorrect="off"
+            autocapitalize="characters"
+            spellcheck="false"
+            required
+          />
+          <div id="word-error" class="inline-error hidden"></div>
+          <button type="submit" class="btn btn-cyan btn-xl btn-block">
+            LOCK IN SLATE
+          </button>
+        </form>
+      </div>
+
+      <!-- Slate Locked Mode -->
+      <div id="player-slate-locked" class="dry-erase-slate locked hidden">
+        <div class="locked-check">&#10003; SLATE LOCKED IN</div>
+        <div id="player-locked-word-wrap" class="locked-word-box">
+          <span id="player-locked-word" class="locked-word-value">WORD</span>
+          <button id="btn-toggle-peek" class="btn btn-ghost btn-xs" type="button">Hide</button>
+        </div>
+        <p id="player-locked-progress" class="muted small">Waiting for other players...</p>
+        <button id="btn-unlock-word" class="btn btn-outline btn-block" type="button">
+          Edit My Word
+        </button>
+      </div>
+
+      <!-- VIP Secondary Controls During Writing -->
+      <div id="player-vip-writing-controls" class="vip-inline-actions hidden">
+        <button id="btn-player-swap" class="btn btn-outline btn-sm" type="button">&#8635; Swap Cue</button>
+        <button id="btn-player-reveal" class="btn btn-gold btn-sm" type="button">Reveal Now</button>
+      </div>
+    </section>
+
+    <!-- PLAYER SUBVIEW: REVEAL -->
+    <section id="player-reveal" class="player-stage hidden">
+      <div id="player-result-banner" class="result-banner"></div>
+
+      <div id="player-vip-reveal-controls" class="vip-reveal-bar hidden">
+        <div class="muted small" id="player-merge-hint">VIP: Tap two words below to merge typos</div>
+        <button id="btn-player-next-round" class="btn btn-gold btn-lg btn-block">
+          Next Round &#8594;
+        </button>
+      </div>
+
+      <div class="section-mini-title">Round Answers</div>
+      <div id="player-reveal-groups" class="player-groups-list"></div>
+
+      <div class="section-mini-title">Standings (Goal: <span id="player-standings-goal">25</span>)</div>
+      <div id="player-reveal-standings" class="compact-standings"></div>
+    </section>
+
+    <!-- PLAYER SUBVIEW: FINISHED -->
+    <section id="player-finished" class="player-stage hidden">
+      <div class="card player-card-center">
+        <div class="status-emoji">&#127942;</div>
+        <h2 id="player-winner-title">Game Over!</h2>
+        <p id="player-final-rank" class="muted"></p>
+
+        <div id="player-my-stats" class="my-stats-grid"></div>
+        <div id="player-awards-list" class="player-awards-list"></div>
+        <div id="player-final-standings" class="compact-standings"></div>
+
+        <div id="player-vip-finished-controls" class="vip-finished-actions hidden">
+          <button id="btn-player-play-again" class="btn btn-gold btn-lg btn-block">Play Again</button>
+          <button id="btn-player-back-lobby" class="btn btn-outline btn-block">Back to Lobby</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="./sound.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

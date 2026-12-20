@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Jingle Jeopardy — Family Christmas Trivia</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body class="christmas-theme">
+  <canvas id="snow-canvas" class="snow-canvas" aria-hidden="true"></canvas>
+  <div class="holiday-lights" aria-hidden="true">
+    <span class="bulb b-red"></span><span class="bulb b-gold"></span><span class="bulb b-green"></span><span class="bulb b-ice"></span>
+    <span class="bulb b-red"></span><span class="bulb b-gold"></span><span class="bulb b-green"></span><span class="bulb b-ice"></span>
+    <span class="bulb b-red"></span><span class="bulb b-gold"></span><span class="bulb b-green"></span><span class="bulb b-ice"></span>
+    <span class="bulb b-red"></span><span class="bulb b-gold"></span><span class="bulb b-green"></span><span class="bulb b-ice"></span>
+    <span class="bulb b-red"></span><span class="bulb b-gold"></span><span class="bulb b-green"></span><span class="bulb b-ice"></span>
+  </div>
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- ================= LANDING VIEW ================= -->
+  <main id="view-landing" class="view active">
+    <div class="landing-shell">
+      <div id="landing-hub-back" class="hidden" style="margin-bottom: 14px;">
+        <a href="/" class="btn btn-ghost btn-sm" style="text-decoration:none;">&#8592; Back to Game Hub</a>
+      </div>
+      <header class="brand-header">
+        <div class="brand-badge">&#10052; FAMILY CHRISTMAS TRIVIA NIGHT &#10052;</div>
+        <h1 class="brand-title">JINGLE<span>JEOPARDY</span></h1>
+        <p class="brand-subtitle">
+          Gather the whole family! One Host holds the answers, one shared Board Screen displays the festive board &amp; scores, and up to 10 players buzz in live from their phones.
+        </p>
+      </header>
+
+      <div id="active-rooms-wrap" class="active-rooms hidden">
+        <div class="active-rooms-label">Active Games (tap to fill code):</div>
+        <div id="active-rooms-list" class="active-rooms-list"></div>
+      </div>
+
+      <div class="landing-grid landing-grid-3">
+        <!-- 1. Player Buzzer Card -->
+        <section class="card card-player">
+          <div class="card-kicker">PLAYERS (UP TO 10)</div>
+          <h2>Join with Buzzer</h2>
+          <p class="muted small">Enter your name and get your buzz-in button &amp; live scoreboard.</p>
+
+          <form id="join-form" class="stack-form">
+            <label class="field">
+              <span>Room Code</span>
+              <input
+                id="join-code"
+                class="code-input"
+                type="text"
+                maxlength="4"
+                placeholder="ABCD"
+                autocomplete="off"
+                autocapitalize="characters"
+                spellcheck="false"
+                required
+              />
+            </label>
+            <label class="field">
+              <span>Your Name</span>
+              <input
+                id="join-name"
+                type="text"
+                maxlength="20"
+                placeholder="e.g. Alex"
+                autocomplete="off"
+                required
+              />
+            </label>
+            <button type="submit" class="btn btn-gold btn-lg btn-block">Join as Player</button>
+          </form>
+        </section>
+
+        <!-- 2. Shared Board Display Card -->
+        <section class="card card-display">
+          <div class="card-kicker">SHARED SCREEN (NO ANSWERS)</div>
+          <h2>Load Board Screen</h2>
+          <p class="muted small">
+            Put this on a phone, tablet, or TV for everyone to watch — shows only the board, questions, who buzzed in, and scores.
+          </p>
+
+          <form id="display-form" class="stack-form">
+            <label class="field">
+              <span>Room Code</span>
+              <input
+                id="display-code"
+                class="code-input"
+                type="text"
+                maxlength="4"
+                placeholder="ABCD"
+                autocomplete="off"
+                autocapitalize="characters"
+                spellcheck="false"
+                required
+              />
+            </label>
+            <button type="submit" class="btn btn-emerald btn-lg btn-block">Open Board Screen</button>
+          </form>
+        </section>
+
+        <!-- 3. Host Controller Card -->
+        <section class="card card-host">
+          <div class="card-kicker">PRIVATE HOST CONTROLLER</div>
+          <h2>Host &amp; Run Game</h2>
+          <p class="muted small">
+            Keep this private on your phone — you see all answers, pick clues, judge Correct/Wrong, and control the whole game.
+          </p>
+          <ul class="feature-list">
+            <li>20 Christmas topics (300 holiday clues) + 48 general topics (1,020 total clues!)</li>
+            <li>Answers shown privately to you automatically</li>
+            <li>Instant buzzer lockout &amp; live family scores synced everywhere</li>
+          </ul>
+          <button id="btn-host-create" class="btn btn-crimson btn-lg btn-block">
+            &#9733; Host Christmas Trivia
+          </button>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <!-- ================= HOST LOBBY VIEW ================= -->
+  <section id="view-host-lobby" class="view">
+    <div class="host-lobby-shell">
+      <header class="topbar">
+        <div class="topbar-left">
+          <span class="logo-mini">&#10052; JINGLE<span>JEOPARDY</span></span>
+          <span class="pill pill-gold">HOST (PRIVATE ANSWERS)</span>
+          <span id="lobby-display-status" class="pill pill-dark">Board Screen: Not Connected</span>
+        </div>
+        <div class="topbar-right">
+          <button id="btn-host-lobby-leave" class="btn btn-ghost btn-sm">Leave Room</button>
+        </div>
+      </header>
+
+      <div class="lobby-grid">
+        <!-- Left: Join info + QR tabs + Settings -->
+        <div class="card lobby-join-card">
+          <div class="room-code-block">
+            <div class="room-code-label">ROOM CODE</div>
+            <div id="lobby-room-code" class="room-code-huge">----</div>
+          </div>
+
+          <div class="qr-mode-tabs">
+            <button type="button" id="tab-qr-player" class="tab-btn active">Player Buzzer QR</button>
+            <button type="button" id="tab-qr-display" class="tab-btn">Board Screen QR</button>
+          </div>
+
+          <div class="qr-wrap">
+            <img id="lobby-qr-img" alt="Scan QR code" class="qr-img hidden" />
+            <div class="join-url-box">
+              <div id="lobby-qr-caption" class="muted small">Players scan or open this link to join with a buzzer:</div>
+              <div id="lobby-join-url" class="join-url-text">Loading...</div>
+              <button id="btn-copy-url" class="btn btn-ghost btn-xs">Copy Link</button>
+            </div>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="settings-section">
+            <h3>Board &amp; Rules</h3>
+            <label class="field">
+              <span>Trivia Board Pack</span>
+              <select id="lobby-board-select"></select>
+            </label>
+            <p id="lobby-board-desc" class="muted small"></p>
+            <div id="lobby-board-cats" class="cat-chips"></div>
+
+            <div class="board-action-row">
+              <button id="btn-shuffle-board" class="btn btn-gold btn-sm">
+                Shuffle 6 New Topics
+              </button>
+              <button id="btn-open-board-editor" class="btn btn-outline btn-sm">
+                Edit / Customize Clues
+              </button>
+            </div>
+
+            <div class="toggle-row">
+              <label class="toggle-label">
+                <input id="setting-auto-unlock" type="checkbox" checked />
+                <span>
+                  <strong>Auto-unlock buzzers</strong>
+                  <small>Players can buzz immediately when you open a clue (turn off to read aloud first &amp; tap Unlock).</small>
+                </span>
+              </label>
+            </div>
+
+            <div class="toggle-row">
+              <label class="toggle-label">
+                <input id="setting-daily-doubles" type="checkbox" checked />
+                <span>
+                  <strong>Include Daily Doubles</strong>
+                  <small>Hides 2 wager clues on the board.</small>
+                </span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Players list + Start -->
+        <div class="card lobby-players-card">
+          <div class="card-head-row">
+            <h2>Players Joined</h2>
+            <span id="lobby-player-count" class="pill pill-gold">0 / 10</span>
+          </div>
+          <p class="muted small">
+            Have players join on their phones for buzzers, and open <strong>Load Board Screen</strong> on one shared phone/TV so everyone can watch the board.
+          </p>
+
+          <div id="lobby-players-list" class="lobby-players-list">
+            <div class="empty-state">Waiting for players to join...</div>
+          </div>
+
+          <div class="lobby-start-bar">
+            <button id="btn-start-game" class="btn btn-gold btn-xl btn-block" disabled>
+              Start Game
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= HOST GAME VIEW (PRIVATE CONTROLLER + ANSWERS) ================= -->
+  <section id="view-host-game" class="view">
+    <div class="host-game-shell">
+      <header class="topbar game-topbar">
+        <div class="topbar-left">
+          <span class="logo-mini">&#10052; JINGLE<span>JEOPARDY</span></span>
+          <span class="pill pill-gold">HOST</span>
+          <span id="game-board-title" class="pill pill-blue">Board</span>
+          <span class="pill pill-dark">ROOM: <strong id="game-room-code">----</strong></span>
+          <span id="game-display-pill" class="pill pill-dark">Board: 0</span>
+          <span id="game-clues-left" class="muted small">30 left</span>
+        </div>
+        <div class="topbar-right">
+          <label class="inline-toggle" title="Auto-unlock buzzers when opening a clue">
+            <input id="game-auto-unlock" type="checkbox" checked />
+            <span>Auto-Unlock</span>
+          </label>
+          <button id="btn-mute" class="btn btn-ghost btn-sm" title="Toggle sound">Sound: ON</button>
+          <button id="btn-finish-game" class="btn btn-danger-ghost btn-sm">End Game</button>
+        </div>
+      </header>
+
+      <!-- Host Selectable 6x5 Board -->
+      <div id="jeopardy-board" class="jeopardy-board" role="grid" aria-label="Host Trivia Board"></div>
+
+      <!-- Host Scoreboard Strip -->
+      <div class="host-scoreboard-wrap">
+        <div class="host-scoreboard-meta">
+          <span id="host-turn-hint" class="muted small">Tap any tile to show that clue on the Board Screen. Tap a player to adjust score.</span>
+          <span id="host-player-count-mini" class="muted small">0 / 10 players</span>
+        </div>
+        <div id="host-scoreboard" class="host-scoreboard"></div>
+      </div>
+    </div>
+
+    <!-- Host Clue Overlay (ALWAYS SHOWS PRIVATE ANSWER KEY!) -->
+    <div id="clue-overlay" class="clue-overlay hidden" role="dialog" aria-modal="true">
+      <div class="clue-stage">
+        <div class="clue-stage-header">
+          <span id="clue-category-label" class="clue-cat-pill">CATEGORY</span>
+          <span id="clue-value-label" class="clue-val-pill">$400</span>
+        </div>
+
+        <!-- Daily Double Wager Stage -->
+        <div id="dd-wager-panel" class="dd-panel hidden">
+          <div class="dd-banner">DAILY DOUBLE!</div>
+          <p class="dd-sub">Choose who uncovered this clue and enter their wager.</p>
+          <div class="dd-controls">
+            <label class="field">
+              <span>Player</span>
+              <select id="dd-player-select"></select>
+            </label>
+            <label class="field">
+              <span>Wager (<span id="dd-max-label">Max $1,000</span>)</span>
+              <input id="dd-wager-input" type="number" min="5" step="50" value="400" />
+            </label>
+          </div>
+          <div class="dd-actions">
+            <button id="btn-dd-submit" class="btn btn-gold btn-lg">Lock Wager &amp; Show Clue</button>
+            <button id="btn-dd-cancel" class="btn btn-ghost">Cancel</button>
+          </div>
+        </div>
+
+        <!-- Active Clue Content (Host Private View) -->
+        <div id="clue-main-panel" class="clue-main-panel">
+          <div id="clue-dd-tag" class="dd-mini-tag hidden">DAILY DOUBLE</div>
+          <div id="clue-text" class="clue-text host-clue-text">CLUE TEXT HERE</div>
+
+          <!-- PRIVATE HOST ANSWER KEY — ALWAYS VISIBLE TO HOST! -->
+          <div id="host-answer-box" class="clue-answer-box host-answer-private">
+            <div class="answer-label-row">
+              <span class="answer-label">HOST ANSWER KEY</span>
+              <span id="host-board-reveal-badge" class="reveal-badge hidden-on-board">Hidden on Board Screen</span>
+            </div>
+            <div id="clue-answer-text" class="answer-text"></div>
+          </div>
+
+          <!-- Who Buzzed In / Buzzer Status -->
+          <div id="clue-buzz-banner" class="buzz-banner buzz-locked">
+            <span id="clue-buzz-status-text">BUZZERS LOCKED</span>
+          </div>
+
+          <div id="clue-last-miss" class="last-miss-note hidden"></div>
+
+          <!-- Host Action Bar -->
+          <div id="clue-controls-pre" class="clue-controls">
+            <button id="btn-unlock-buzzers" class="btn btn-emerald btn-lg">
+              Unlock Buzzers <kbd>Space</kbd>
+            </button>
+            <button id="btn-lock-buzzers" class="btn btn-amber btn-lg hidden">
+              Lock Buzzers
+            </button>
+            <button id="btn-reveal-answer" class="btn btn-outline">
+              Show Answer on Board <kbd>R</kbd>
+            </button>
+            <button id="btn-skip-clue" class="btn btn-ghost">No One Knew (Reveal on Board)</button>
+            <button id="btn-cancel-clue" class="btn btn-ghost">Return to Board</button>
+          </div>
+
+          <div id="clue-controls-judge" class="clue-controls hidden">
+            <button id="btn-judge-correct" class="btn btn-emerald btn-xl">
+              Correct (+<span class="judge-val">$200</span>) <kbd>C</kbd>
+            </button>
+            <button id="btn-judge-incorrect" class="btn btn-danger btn-xl">
+              Incorrect (-<span class="judge-val">$200</span>) <kbd>X</kbd>
+            </button>
+            <button id="btn-reset-buzz" class="btn btn-ghost">Reset Buzz</button>
+            <button id="btn-reveal-answer-judge" class="btn btn-outline">
+              Show Answer on Board <kbd>R</kbd>
+            </button>
+          </div>
+
+          <div id="clue-controls-done" class="clue-controls hidden">
+            <button id="btn-back-to-board" class="btn btn-gold btn-xl">
+              Continue to Board <kbd>Space</kbd>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= HOST FINISHED VIEW ================= -->
+  <section id="view-host-finished" class="view">
+    <div class="finished-shell">
+      <div class="brand-badge">FINAL STANDINGS</div>
+      <h1 class="finished-title">GAME OVER!</h1>
+      <div id="host-podium" class="podium-grid"></div>
+      <div id="host-final-list" class="final-standings-list"></div>
+      <div class="finished-actions">
+        <button id="btn-play-again" class="btn btn-gold btn-xl">Play Again (Fresh Topics)</button>
+        <button id="btn-new-room" class="btn btn-ghost btn-lg">Exit to Home</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= PUBLIC BOARD DISPLAY: LOBBY ================= -->
+  <section id="view-display-lobby" class="view">
+    <div class="display-lobby-shell">
+      <header class="topbar">
+        <div class="topbar-left">
+          <span class="logo-mini">&#10052; JINGLE<span>JEOPARDY</span></span>
+          <span class="pill pill-emerald">BOARD SCREEN</span>
+        </div>
+        <div class="topbar-right">
+          <button id="btn-display-mute-lobby" class="btn btn-ghost btn-sm">Sound: ON</button>
+          <button id="btn-display-leave-lobby" class="btn btn-ghost btn-sm">Exit</button>
+        </div>
+      </header>
+
+      <div class="display-lobby-main">
+        <div class="card display-hero-card">
+          <div class="room-code-block">
+            <div class="room-code-label">JOIN WITH ROOM CODE</div>
+            <div id="dlobby-room-code" class="room-code-huge">----</div>
+          </div>
+
+          <div class="qr-wrap">
+            <img id="dlobby-qr-img" alt="Scan to join game" class="qr-img hidden" />
+            <div class="join-url-box">
+              <div class="muted small">Players scan or open this URL to get a buzzer:</div>
+              <div id="dlobby-join-url" class="join-url-text">Loading...</div>
+            </div>
+          </div>
+
+          <div class="divider"></div>
+          <div class="muted small" style="margin-bottom: 6px;">UPCOMING TOPICS</div>
+          <div id="dlobby-cats" class="cat-chips"></div>
+        </div>
+
+        <div class="card display-players-card">
+          <div class="card-head-row">
+            <h2>Contestants</h2>
+            <span id="dlobby-player-count" class="pill pill-gold">0 / 10</span>
+          </div>
+          <div id="dlobby-players-list" class="lobby-players-list">
+            <div class="empty-state">Waiting for players to join...</div>
+          </div>
+          <div class="waiting-pulse">
+            <span class="pulse-dot"></span>
+            <span>Waiting for the Host to start the game...</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= PUBLIC BOARD DISPLAY: GAME ================= -->
+  <section id="view-display-game" class="view">
+    <div class="host-game-shell display-game-shell">
+      <header class="topbar game-topbar">
+        <div class="topbar-left">
+          <span class="logo-mini">&#10052; JINGLE<span>JEOPARDY</span></span>
+          <span id="dgame-board-title" class="pill pill-blue">Board</span>
+          <span class="pill pill-dark">ROOM: <strong id="dgame-room-code">----</strong></span>
+          <span id="dgame-clues-left" class="muted small">30 clues left</span>
+        </div>
+        <div class="topbar-right">
+          <button id="btn-display-mute-game" class="btn btn-ghost btn-sm">Sound: ON</button>
+          <button id="btn-display-leave-game" class="btn btn-ghost btn-xs">Exit</button>
+        </div>
+      </header>
+
+      <!-- Clean Public 6x5 Board (Read-Only) -->
+      <div id="display-board" class="jeopardy-board display-only-board" role="grid" aria-label="Public Trivia Board"></div>
+
+      <!-- Public Live Scoreboard (Up to 10 players) -->
+      <div class="host-scoreboard-wrap">
+        <div id="display-scoreboard" class="host-scoreboard"></div>
+      </div>
+    </div>
+
+    <!-- Clean Public Clue Overlay (NO private host controls, NO leaked answers!) -->
+    <div id="display-clue-overlay" class="clue-overlay hidden" role="dialog" aria-modal="true">
+      <div class="clue-stage">
+        <div class="clue-stage-header">
+          <span id="dclue-category-label" class="clue-cat-pill">CATEGORY</span>
+          <span id="dclue-value-label" class="clue-val-pill">$400</span>
+        </div>
+
+        <div id="dclue-dd-wait" class="dd-panel hidden">
+          <div class="dd-banner">DAILY DOUBLE!</div>
+          <p class="dd-sub" id="dclue-dd-wait-text">Setting wager...</p>
+        </div>
+
+        <div id="dclue-main" class="clue-main-panel">
+          <div id="dclue-dd-tag" class="dd-mini-tag hidden">DAILY DOUBLE</div>
+          <div id="dclue-text" class="clue-text">CLUE TEXT HERE</div>
+
+          <div id="dclue-buzz-banner" class="buzz-banner buzz-locked">
+            <span id="dclue-buzz-status-text">BUZZERS LOCKED</span>
+          </div>
+
+          <div id="dclue-last-miss" class="last-miss-note hidden"></div>
+
+          <!-- ONLY shown when Host reveals answer or clue resolves -->
+          <div id="dclue-answer-box" class="clue-answer-box hidden">
+            <div class="answer-label">CORRECT RESPONSE</div>
+            <div id="dclue-answer-text" class="answer-text"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= PUBLIC BOARD DISPLAY: FINISHED ================= -->
+  <section id="view-display-finished" class="view">
+    <div class="finished-shell">
+      <div class="brand-badge">FINAL STANDINGS</div>
+      <h1 class="finished-title">GAME OVER!</h1>
+      <div id="display-podium" class="podium-grid"></div>
+      <div id="display-final-list" class="final-standings-list"></div>
+      <div class="finished-actions">
+        <button id="btn-display-leave-fin" class="btn btn-ghost btn-lg">Exit Board Screen</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= PLAYER LOBBY VIEW ================= -->
+  <section id="view-player-lobby" class="view">
+    <div class="player-shell">
+      <header class="player-topbar">
+        <div class="pill pill-blue">ROOM <strong id="plobby-room-code">----</strong></div>
+        <button id="btn-player-leave" class="btn btn-ghost btn-xs">Leave</button>
+      </header>
+
+      <div class="card player-welcome-card">
+        <div class="muted small">YOU ARE PLAYING AS</div>
+        <div class="player-name-row">
+          <h2 id="plobby-my-name">Player</h2>
+          <button id="btn-edit-name" class="btn btn-ghost btn-xs">Change Name</button>
+        </div>
+        <form id="rename-form" class="rename-form hidden">
+          <input id="rename-input" type="text" maxlength="20" required />
+          <button type="submit" class="btn btn-gold btn-sm">Save</button>
+          <button type="button" id="btn-cancel-rename" class="btn btn-ghost btn-sm">Cancel</button>
+        </form>
+        <div class="waiting-pulse">
+          <span class="pulse-dot"></span>
+          <span>Waiting for the host to start the game...</span>
+        </div>
+      </div>
+
+      <div class="card player-scores-card">
+        <div class="card-head-row">
+          <h3>Players &amp; Scores</h3>
+          <span id="plobby-count" class="pill pill-dark">0 / 10</span>
+        </div>
+        <div id="plobby-players" class="player-score-list"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= PLAYER GAME VIEW (JUST BUZZER + SCORES) ================= -->
+  <section id="view-player-game" class="view">
+    <div class="player-shell player-game-shell">
+      <header class="player-topbar">
+        <div class="player-id-pill">
+          <span id="pgame-my-name" class="player-id-name">Player</span>
+          <span id="pgame-my-rank" class="rank-badge">#1</span>
+        </div>
+        <div id="pgame-my-score" class="my-score-big">$0</div>
+      </header>
+
+      <!-- Current Clue Status Banner -->
+      <div id="pgame-clue-bar" class="player-clue-bar">
+        <div id="pgame-clue-cat" class="pclue-cat">WATCH THE BOARD SCREEN</div>
+        <div id="pgame-clue-val" class="pclue-val"></div>
+      </div>
+
+      <!-- GIANT BUZZER BUTTON -->
+      <div class="buzzer-zone">
+        <button id="btn-buzzer" class="buzzer-btn state-waiting" type="button" disabled>
+          <span id="buzzer-main-text" class="buzzer-main-text">WAIT FOR CLUE</span>
+          <span id="buzzer-sub-text" class="buzzer-sub-text">Look at the board screen</span>
+        </button>
+      </div>
+
+      <!-- Live Scoreboard of All Players on Every Player's Screen -->
+      <div class="card player-scores-card compact">
+        <div class="card-head-row">
+          <h3>Scoreboard</h3>
+          <span id="pgame-room-pill" class="muted small">ROOM ----</span>
+        </div>
+        <div id="pgame-scoreboard" class="player-score-list"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= PLAYER FINISHED VIEW ================= -->
+  <section id="view-player-finished" class="view">
+    <div class="player-shell">
+      <div class="card player-finish-hero">
+        <div class="brand-badge">FINAL RESULT</div>
+        <h2 id="pfin-rank-text">You finished #1!</h2>
+        <div id="pfin-my-score" class="pfin-score">$0</div>
+        <p class="muted small">Waiting for host to start another round or return home.</p>
+      </div>
+
+      <div class="card player-scores-card">
+        <h3>Final Scores</h3>
+        <div id="pfin-scoreboard" class="player-score-list"></div>
+      </div>
+
+      <button id="btn-pfin-home" class="btn btn-ghost btn-block">Leave Game</button>
+    </div>
+  </section>
+
+  <!-- ================= SCORE ADJUST MODAL (HOST) ================= -->
+  <div id="score-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="card-head-row">
+        <h3>Adjust Score: <span id="score-modal-name"></span></h3>
+        <button id="btn-score-modal-close" class="btn btn-ghost btn-xs">&times;</button>
+      </div>
+      <p class="muted small">Current score: <strong id="score-modal-current">$0</strong></p>
+      <div class="quick-deltas">
+        <button class="btn btn-danger-ghost btn-sm" data-delta="-1000">-$1000</button>
+        <button class="btn btn-danger-ghost btn-sm" data-delta="-400">-$400</button>
+        <button class="btn btn-danger-ghost btn-sm" data-delta="-200">-$200</button>
+        <button class="btn btn-emerald-ghost btn-sm" data-delta="200">+$200</button>
+        <button class="btn btn-emerald-ghost btn-sm" data-delta="400">+$400</button>
+        <button class="btn btn-emerald-ghost btn-sm" data-delta="1000">+$1000</button>
+      </div>
+      <form id="custom-score-form" class="inline-form">
+        <input id="custom-score-delta" type="number" step="50" placeholder="Custom +/- amount" required />
+        <button type="submit" class="btn btn-gold btn-sm">Apply</button>
+      </form>
+      <div class="divider"></div>
+      <button id="btn-modal-kick" class="btn btn-danger-ghost btn-sm btn-block">Remove Player from Game</button>
+    </div>
+  </div>
+
+  <!-- ================= CUSTOM BOARD EDITOR MODAL (HOST) ================= -->
+  <div id="board-editor-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card modal-wide">
+      <div class="card-head-row">
+        <h3>Customize Trivia Board (JSON)</h3>
+        <button id="btn-editor-close" class="btn btn-ghost btn-xs">&times;</button>
+      </div>
+      <p class="muted small">
+        Edit any category name, clue, dollar value, or answer below — or paste your own custom trivia pack (up to 6 categories &times; 5 clues).
+      </p>
+      <textarea id="board-editor-json" class="code-textarea" spellcheck="false"></textarea>
+      <div id="board-editor-error" class="form-error hidden"></div>
+      <div class="modal-footer">
+        <button id="btn-editor-save" class="btn btn-gold">Apply Custom Board</button>
+        <button id="btn-editor-cancel" class="btn btn-ghost">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="./snow.js"></script>
+  <script src="./sound.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,301 @@
+const { PictionaryGameManager } = require('./game/gameManager');
+
+function attachPictionarySockets(ioNs) {
+  let gameManager;
+
+  function broadcastRoomState(room, cueEvent = null) {
+    if (!room) return;
+
+    if (room.tvSocketIds.size > 0) {
+      const tvState = gameManager.getTvState(room);
+      for (const tvSocketId of room.tvSocketIds) {
+        ioNs.to(tvSocketId).emit('state:update', tvState);
+        if (cueEvent) ioNs.to(tvSocketId).emit('game:event', cueEvent);
+      }
+    }
+
+    for (const player of room.players) {
+      if (player.socketId) {
+        const playerState = gameManager.getPlayerState(room, player.id);
+        ioNs.to(player.socketId).emit('state:update', playerState);
+        if (cueEvent) ioNs.to(player.socketId).emit('game:event', cueEvent);
+      }
+    }
+  }
+
+  gameManager = new PictionaryGameManager({
+    onStateChanged: (room, cueEvent) => {
+      broadcastRoomState(room, cueEvent);
+    }
+  });
+
+  function requireController(socket) {
+    const { role, roomCode, playerId } = socket.data || {};
+    if (!roomCode) return null;
+    const room = gameManager.getRoom(roomCode);
+    if (!room) return null;
+    if (role === 'tv' && room.tvSocketIds.has(socket.id)) return room;
+    if (role === 'player' && playerId && room.vipPlayerId === playerId) return room;
+    return null;
+  }
+
+  function requirePlayer(socket) {
+    const { role, roomCode, playerId } = socket.data || {};
+    if (role !== 'player' || !roomCode || !playerId) return null;
+    const room = gameManager.getRoom(roomCode);
+    if (!room) return null;
+    const player = room.players.find((p) => p.id === playerId);
+    if (!player) return null;
+    return { room, player };
+  }
+
+  ioNs.on('connection', (socket) => {
+    socket.on('tv:create', (options, ack) => {
+      const cb = typeof ack === 'function' ? ack : () => {};
+      const room = gameManager.createRoom(socket.id, options || {});
+      socket.data = { role: 'tv', roomCode: room.code };
+      socket.join(room.code);
+      cb({ ok: true, code: room.code, tvToken: room.tvToken, state: gameManager.getTvState(room) });
+    });
+
+    socket.on('tv:join', ({ code } = {}, ack) => {
+      const cb = typeof ack === 'function' ? ack : () => {};
+      const result = gameManager.joinTv(code, socket.id);
+      if (result.error) return cb({ ok: false, error: result.error });
+      socket.data = { role: 'tv', roomCode: result.room.code };
+      socket.join(result.room.code);
+      cb({
+        ok: true,
+        code: result.room.code,
+        tvToken: result.room.tvToken,
+        state: gameManager.getTvState(result.room)
+      });
+      broadcastRoomState(result.room);
+    });
+
+    socket.on('tv:reconnect', ({ code, tvToken } = {}, ack) => {
+      const cb = typeof ack === 'function' ? ack : () => {};
+      const result = gameManager.reconnectTv(code, tvToken, socket.id);
+      if (result.error) return cb({ ok: false, error: result.error });
+      socket.data = { role: 'tv', roomCode: result.room.code };
+      socket.join(result.room.code);
+      cb({ ok: true, code: result.room.code, state: gameManager.getTvState(result.room) });
+      broadcastRoomState(result.room);
+    });
+
+    socket.on('tv:leave', (ack) => {
+      const cb = typeof ack === 'function' ? ack : () => {};
+      const { role, roomCode } = socket.data || {};
+      if (role === 'tv' && roomCode) {
+        const room = gameManager.leaveTv(roomCode, socket.id);
+        socket.leave(roomCode);
+        socket.data = {};
+        if (room) broadcastRoomState(room);
+      }
+      cb({ ok: true });
+    });
+
+    socket.on('player:join', ({ code, name } = {}, ack) => {
+      const cb = typeof ack === 'function' ? ack : () => {};
+      const result = gameManager.joinPlayer(code, name, socket.id);
+      if (result.error) return cb({ ok: false, error: result.error });
+      socket.data = {
+        role: 'player',
+        roomCode: result.room.code,
+        playerId: result.player.id
+      };
+      socket.join(result.room.code);
+      cb({
+        ok: true,
+        code: result.room.code,
+        playerId: result.player.id,
+        playerToken: result.player.token,
+        state: gameManager.getPlayerState(result.room, result.player.id)
+      });
+      broadcastRoomState(result.room, { type: 'player_joined', playerName: result.player.name });
+    });
+
+    socket.on('player:reconnect', ({ code, playerToken } = {}, ack) => {
+      const cb = typeof ack === 'function' ? ack : () => {};
+      const result = gameManager.reconnectPlayer(code, playerToken, socket.id);
+      if (result.error) return cb({ ok: false, error: result.error });
+      socket.data = {
+        role: 'player',
+        roomCode: result.room.code,
+        playerId: result.player.id
+      };
+      socket.join(result.room.code);
+      cb({
+        ok: true,
+        code: result.room.code,
+        playerId: result.player.id,
+        state: gameManager.getPlayerState(result.room, result.player.id)
+      });
+      broadcastRoomState(result.room);
+    });
+
+    socket.on('player:leave', (ack) => {
+      const cb = typeof ack === 'function' ? ack : () => {};
+      const ctx = requirePlayer(socket);
+      if (!ctx) return cb({ ok: true });
+      const result = gameManager.removePlayer(ctx.room.code, ctx.player.id);
+      socket.leave(ctx.room.code);
+      socket.data = {};
+      if (!result.error) broadcastRoomState(result.room);
+      cb({ ok: true });
+    });
+
+    socket.on('player:selectWord', ({ wordId } = {}, ack) => {
+      const cb = typeof ack === 'function' ? ack : () => {};
+      const ctx = requirePlayer(socket);
+      if (!ctx) return cb({ ok: false, error: 'Not in an active game.' });
+      const result = gameManager.selectWord(ctx.room.code, ctx.player.id, wordId);
+      if (result.error) return cb({ ok: false, error: result.error });
+      broadcastRoomState(result.room, {
+        type: 'drawing_started',
+        drawerName: ctx.player.name
+      });
+      cb({ ok: true });
+    });
+
+    socket.on('draw:start', (stroke) => {
+      const ctx = requirePlayer(socket);
+      if (!ctx || !stroke) return;
+      const res = gameManager.addStrokeStart(ctx.room.code, ctx.player.id, stroke);
+      if (res) {
+        socket.to(ctx.room.code).emit('draw:start', res.stroke);
+      }
+    });
+
+    socket.on('draw:points', ({ strokeId, points } = {}) => {
+      const ctx = requirePlayer(socket);
+      if (!ctx || !strokeId || !points) return;
+      const res = gameManager.appendStrokePoints(ctx.room.code, ctx.player.id, strokeId, points);
+      if (res) {
+        socket.to(ctx.room.code).emit('draw:points', {
+          strokeId: res.strokeId,
+          points: res.points
+        });
+      }
+    });
+
+    socket.on('draw:undo', () => {
+      const ctx = requirePlayer(socket);
+      if (!ctx) return;
+      const res = gameManager.undoStroke(ctx.room.code, ctx.player.id);
+      if (res) {
+        ioNs.to(ctx.room.code).emit('draw:sync', { strokes: res.room.turn.strokes });
+      }
+    });
+
+    socket.on('draw:clear', () => {
+      const ctx = requirePlayer(socket);
+      if (!ctx) return;
+      const res = gameManager.clearCanvas(ctx.room.code, ctx.player.id);
+      if (res) {
+        ioNs.to(ctx.room.code).emit('draw:sync', { strokes: [] });
+      }
+    });
+
+    socket.on('player:guess', ({ guess } = {}, ack) => {
+      const cb = typeof ack === 'function' ? ack : () => {};
+      const ctx = requirePlayer(socket);
+      if (!ctx) return cb({ ok: false, error: 'Not in an active game.' });
+      const result = gameManager.submitGuess(ctx.room.code, ctx.player.id, guess);
+      if (result.error) return cb({ ok: false, error: result.error });
+
+      const cue = result.turnEnded
+        ? { type: 'turn_ended', reason: 'all_guessed' }
+        : result.correct
+          ? { type: 'guess_correct', playerName: result.playerName, points: result.points }
+          : null;
+
+      broadcastRoomState(result.room, cue);
+      cb({
+        ok: true,
+        correct: result.correct,
+        close: result.close,
+        points: result.points || 0
+      });
+    });
+
+    socket.on('control:updateSettings', (updates, ack) => {
+      const cb = typeof ack === 'function' ? ack : () => {};
+      const room = requireController(socket);
+      if (!room) return cb({ ok: false, error: 'Only TV or VIP can update settings.' });
+      const result = gameManager.updateSettings(room.code, updates);
+      if (result.error) return cb({ ok: false, error: result.error });
+      broadcastRoomState(result.room);
+      cb({ ok: true });
+    });
+
+    socket.on('control:kickPlayer', ({ playerId } = {}, ack) => {
+      const cb = typeof ack === 'function' ? ack : () => {};
+      const room = requireController(socket);
+      if (!room) return cb({ ok: false, error: 'Not authorized.' });
+      const result = gameManager.removePlayer(room.code, playerId);
+      if (result.error) return cb({ ok: false, error: result.error });
+      if (result.removed.socketId) {
+        ioNs.to(result.removed.socketId).emit('player:kicked', {
+          reason: 'You were removed from the room.'
+        });
+      }
+      broadcastRoomState(result.room);
+      cb({ ok: true });
+    });
+
+    socket.on('control:startGame', (ack) => {
+      const cb = typeof ack === 'function' ? ack : () => {};
+      const room = requireController(socket);
+      if (!room) return cb({ ok: false, error: 'Only TV or VIP can start.' });
+      const result = gameManager.startGame(room.code);
+      if (result.error) return cb({ ok: false, error: result.error });
+      broadcastRoomState(result.room, { type: 'turn_started' });
+      cb({ ok: true });
+    });
+
+    socket.on('control:skipTurn', (ack) => {
+      const cb = typeof ack === 'function' ? ack : () => {};
+      const room = requireController(socket);
+      if (!room) return cb({ ok: false, error: 'Only TV or VIP can advance.' });
+      const result = gameManager.skipTurn(room.code);
+      if (result.error) return cb({ ok: false, error: result.error });
+      const cue = result.finished
+        ? { type: 'game_finished' }
+        : result.endedTurn
+          ? { type: 'turn_ended', reason: 'skipped' }
+          : { type: 'turn_started' };
+      broadcastRoomState(result.room, cue);
+      cb({ ok: true });
+    });
+
+    socket.on('control:finishGame', (ack) => {
+      const cb = typeof ack === 'function' ? ack : () => {};
+      const room = requireController(socket);
+      if (!room) return cb({ ok: false, error: 'Only TV or VIP can end the game.' });
+      const result = gameManager.finishGameEarly(room.code);
+      if (result.error) return cb({ ok: false, error: result.error });
+      broadcastRoomState(result.room, { type: 'game_finished' });
+      cb({ ok: true });
+    });
+
+    socket.on('control:resetToLobby', (ack) => {
+      const cb = typeof ack === 'function' ? ack : () => {};
+      const room = requireController(socket);
+      if (!room) return cb({ ok: false, error: 'Only TV or VIP can reset.' });
+      const result = gameManager.resetToLobby(room.code);
+      if (result.error) return cb({ ok: false, error: result.error });
+      broadcastRoomState(result.room);
+      cb({ ok: true });
+    });
+
+    socket.on('disconnect', () => {
+      const affected = gameManager.handleDisconnect(socket.id);
+      affected.forEach((room) => broadcastRoomState(room));
+    });
+  });
+
+  return { gameManager };
+}
+
+module.exports = { attachPictionarySockets };

@@ -1,0 +1,36 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "couch-game-hub",
+  "main": "cf/worker.js",
+  "compatibility_date": "2026-01-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "./dist-assets",
+    "binding": "ASSETS",
+    "run_worker_first": [
+      "/ws/*",
+      "/api/*",
+      "/jeopardy/api/*",
+      "/blank-slate/api/*",
+      "/pictionary/api/*",
+      "/healthz",
+      "/jeopardy",
+      "/blank-slate",
+      "/pictionary"
+    ]
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "GAME_HUB",
+        "class_name": "GameHubDO"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["GameHubDO"]
+    }
+  ]
+}

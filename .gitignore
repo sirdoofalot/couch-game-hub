@@ -1,4 +1,6 @@
 node_modules/
+dist-assets/
+.wrangler/
 .env
 .env.*
 *.log

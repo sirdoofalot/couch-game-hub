@@ -32,7 +32,7 @@ function getCategoryByName(name) {
   return CATEGORY_BANK.find((c) => c.name === name);
 }
 
-function dealCategory(category, excludeClueTexts = []) {
+function dealCategory(category, excludeClueTexts = [], deterministic = false) {
   const excluded = new Set(excludeClueTexts);
   const dealtClues = [];
 
@@ -41,7 +41,9 @@ function dealCategory(category, excludeClueTexts = []) {
     if (pool.length === 0) continue;
     const fresh = pool.filter((c) => !excluded.has(c.clue));
     const candidates = fresh.length > 0 ? fresh : pool;
-    const pick = candidates[crypto.randomInt(0, candidates.length)];
+    const pick = deterministic
+      ? candidates[0]
+      : candidates[crypto.randomInt(0, candidates.length)];
     dealtClues.push({
       value: pick.value,
       clue: pick.clue,
@@ -55,11 +57,11 @@ function dealCategory(category, excludeClueTexts = []) {
   };
 }
 
-function pickCategories(names, excludeClueTexts = []) {
+function pickCategories(names, excludeClueTexts = [], deterministic = false) {
   return names
     .map((n) => getCategoryByName(n))
     .filter(Boolean)
-    .map((cat) => dealCategory(cat, excludeClueTexts));
+    .map((cat) => dealCategory(cat, excludeClueTexts, deterministic));
 }
 
 function getTotalClueCount(pool = CATEGORY_BANK) {
@@ -209,16 +211,16 @@ const GENERAL_PRESETS = [
 
 const PRESET_BOARDS = [...CHRISTMAS_PRESETS, ...GENERAL_PRESETS];
 
-function getPresetBoardTemplates() {
+function getPresetBoardTemplates(deterministic = false) {
   return PRESET_BOARDS.map((preset) => ({
     id: preset.id,
     title: preset.title,
     description: preset.description,
-    categories: pickCategories(preset.categoryNames)
+    categories: pickCategories(preset.categoryNames, [], deterministic)
   }));
 }
 
-const BOARDS = getPresetBoardTemplates();
+const BOARDS = getPresetBoardTemplates(true);
 
 function getBoardSummaries() {
   const christmasClues = getTotalClueCount(CHRISTMAS_CATEGORIES);
